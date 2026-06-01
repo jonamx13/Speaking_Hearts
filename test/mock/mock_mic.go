@@ -50,8 +50,8 @@ func (m *MockMic) Start() {
 				ID:         uuid.New().String(),
 				Source:     "Mock_Mic_01",
 				Timestamp:  time.Now(),
-				Data:       make([]float32, 0),
-				SampleRate: 44100,
+				Data:       make([]float32, 16000*3), // 3 seconds of silence
+				SampleRate: 16000,
 				LangIn:     lang,
 			}
 			log.Printf("Mock Mic: Generated AudioChunk %s [Lang: %s]", chunk.ID, lang)

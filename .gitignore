@@ -34,3 +34,7 @@ Thumbs.db
 
 # Go specific
 go.work
+speaking_server.exe
+*.dll
+ai_models/
+core_ai/

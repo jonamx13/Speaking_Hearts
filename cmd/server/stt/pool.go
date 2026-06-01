@@ -4,7 +4,6 @@ import (
 	"log"
 	"speaking_hearts/models"
 	"sync"
-	"time"
 )
 
 // WorkerPool manages a pool of concurrent STT workers.
@@ -20,14 +19,20 @@ type WorkerPool struct {
 }
 
 // NewWorkerPool creates a new instance of the STT WorkerPool.
-func NewWorkerPool(count int, input <-chan models.AudioChunk, output chan<- models.ProcessedText, engine STTEngine) *WorkerPool {
+// It initializes the NativeSTT engine using the provided modelPath.
+func NewWorkerPool(count int, input <-chan models.AudioChunk, output chan<- models.ProcessedText, modelPath string) (*WorkerPool, error) {
+	engine, err := NewNativeSTT(modelPath)
+	if err != nil {
+		return nil, err
+	}
+
 	return &WorkerPool{
 		WorkerCount: count,
 		InputChan:   input,
 		OutputChan:  output,
 		Engine:      engine,
 		quit:        make(chan struct{}),
-	}
+	}, nil
 }
 
 // Start initializes the worker goroutines.
@@ -63,19 +68,15 @@ func (p *WorkerPool) worker(id int) {
 			}
 
 			// Call the polymorphic STT engine
-			text, err := p.Engine.Transcribe(chunk)
+			processed, err := p.Engine.Process(chunk)
 			if err != nil {
-				log.Printf("STT Worker %d: Error transcribing chunk %s: %v", id, chunk.ID, err)
+				log.Printf("STT Worker %d: Error processing chunk %s: %v", id, chunk.ID, err)
 				continue
 			}
 
-			processed := models.ProcessedText{
-				OriginalChunkID: chunk.ID,
-				SpeakerID:       "Worker_" + string(rune(48+id)),
-				OriginalLang:    chunk.LangIn,
-				OriginalText:    text,
-				Translations:    make(map[string]models.Translation),
-				Timestamp:       time.Now(),
+			// Assign the worker ID as SpeakerID if not already set by the engine
+			if processed.SpeakerID == "" {
+				processed.SpeakerID = "Worker_" + string(rune(48+id))
 			}
 
 			// Send the result to the next layer (Translator/Broadcast)
