@@ -117,11 +117,11 @@ func main() {
 	recorder := storage.NewFragmentRecorder(dualWriter, 30*time.Second)
 	go recorder.Run(storageChan, recorderTextChan)
 
-	// Initialize the STT Engine (Whisper Skeleton)
-	whisper := stt.NewWhisperEngine("models/whisper-base")
-
 	// Start the STT Worker Pool (Processing Layer)
-	sttPool := stt.NewWorkerPool(3, sttChan, textChan, whisper)
+	sttPool, err := stt.NewWorkerPool(3, sttChan, textChan, "./ai_models/ggml-base.en.bin")
+	if err != nil {
+		log.Fatalf("Critical: Failed to initialize STT Worker Pool: %v", err)
+	}
 	sttPool.Start()
 
 	// Initialize the Translation Service and Router (Processing Layer)
@@ -181,7 +181,7 @@ func main() {
 	http.Handle("/", fs)
 
 	log.Println("Server starting on :8080...")
-	err := http.ListenAndServe(":8080", nil)
+	err = http.ListenAndServe(":8080", nil)
 	if err != nil {
 		log.Fatal(err)
 	}
