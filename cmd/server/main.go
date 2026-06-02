@@ -125,7 +125,7 @@ func main() {
 	sttPool.Start()
 
 	// Initialize the Translation Service and Router (Processing Layer)
-	nllb := translate.NewTranslatorService("models/nllb/distilled-600M")
+	nllb := translate.NewTranslatorService("http://localhost:5000")
 	
 	// Load routing rules from configuration
 	rules := config.GetDefaultRoutingRules()
