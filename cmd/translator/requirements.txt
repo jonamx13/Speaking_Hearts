@@ -2,5 +2,8 @@ fastapi
 uvicorn
 ctranslate2
 transformers
+torch
 sentencepiece
 piper-tts
+soundfile
+numpy

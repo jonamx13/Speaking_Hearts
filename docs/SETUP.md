@@ -1,66 +1,103 @@
 # Setup Instructions
 
-This guide will help you set up the **Speaking Hearts** project on your local machine for development.
+This guide provides the necessary steps to set up the **Speaking Hearts** development environment. The system utilizes a polyglot architecture requiring both Go and Python environments.
 
-## Pre-requisites
+## System Requirements
 
-Before you begin, ensure you have the following tools installed:
+Before beginning the installation, ensure your machine meets the following requirements:
 
-1.  **Go 1.24+**: The core backend is built with Go.
-    *   [Download Go](https://go.dev/dl/)
-2.  **Git**: For version control.
-    *   [Download Git](https://git-scm.com/downloads)
-3.  **Make**: Used for automating build and development tasks.
+1.  **Go 1.21+**: Required for the core orchestrator and STT engine.
+2.  **Python 3.10+**: Required for the NLLB-200 and Piper TTS inference service.
+3.  **C++ Compiler**: Necessary for compiling `whisper.cpp` via CGO.
+    *   **Windows**: [TDM-GCC](https://jmeubank.github.io/tdm-gcc/) or [MinGW-w64](https://www.mingw-w64.org/) is recommended.
+    *   **Linux**: `build-essential` (Ubuntu/Debian) or `base-devel` (Arch).
+    *   **macOS**: Xcode Command Line Tools (`xcode-select --install`).
 
 ---
 
-## Installing Make on Windows
+## Automated Installation
 
-Since `make` is not natively included in Windows, you can install it using one of the following methods:
+The project includes setup scripts to automate dependency installation and model downloads. These scripts will create a **Python virtual environment** (`venv/`) to isolate dependencies.
 
-### Option 1: Using winget (Recommended)
-Open PowerShell and run:
-```powershell
-winget install ezwinports.make
+### Windows
+Run the following command:
+```batch
+setup.bat
 ```
 
-### Option 2: Using Chocolatey
-If you have [Chocolatey](https://chocolatey.org/) installed:
-```powershell
-choco install make
+### Linux / macOS
+Ensure the script is executable and run it:
+```bash
+chmod +x setup.sh
+./setup.sh
 ```
 
-### Option 3: Using MinGW (via MSYS2)
-If you prefer a full Unix-like environment:
-1.  Install [MSYS2](https://www.msys2.org/).
-2.  Run the following command in the MSYS2 terminal:
-    ```bash
-    pacman -S make
-    ```
+**What these scripts do:**
+*   **Virtual Environment:** Create a `venv/` directory and install dependencies from `cmd/translator/requirements.txt` (including `sentencepiece` and `ctranslate2`).
+*   **AI Models:** Run `setup_voices.py` to download the required `.onnx` voice cartridges for Piper TTS.
+*   **Compilation:** Compile the Go server binary (`speaking_server`) using **CGO**. This requires a working C++ compiler (GCC) in your system `PATH`.
 
 ---
 
-## Getting Started
+## Cleaning the Workspace
 
-1.  **Clone the repository**:
-    ```bash
-    git clone `https://github.com/jonamx13/Speaking_Hearts.git`
-    cd Speaking_Hearts
-    ```
+If you need to reset the environment or remove heavy artifacts, use the interactive cleaning scripts:
 
-2.  **Verify the installation**:
-    Run the following command to see if the environment is ready:
-    ```bash
-    make build
-    ```
+*   **Windows:** `clean.bat`
+*   **Linux/Mac:** `clean.sh`
 
-3.  **Run the development server**:
-    ```bash
-    make dev
-    ```
-    The dashboard will be available at `http://localhost:8080/dashboard.html`.
+These scripts will ask for confirmation before deleting:
+*   Compiled binaries (`speaking_server`).
+*   Downloaded AI models in `ai_models/voices/`.
+*   The Python virtual environment (`venv/`).
 
-## Additional Dependencies (Future Phases)
 ---
-**This section will be documented in-progress as the projects progresses**
+
+## Running the System
+
+Due to the polyglot architecture, the system requires two active terminal sessions.
+
+### 1. Start the AI Inference Service
+In the first terminal, activate the virtual environment and start the Python microservice:
+
+**Windows:**
+```batch
+call venv\Scripts\activate
+python cmd/translator/app.py
+```
+
+**Linux/Mac:**
+```bash
+source venv/bin/activate
+python3 cmd/translator/app.py
+```
+
+### 2. Start the Go Orchestrator
+In the second terminal, run the compiled binary:
+
+**Windows:**
+```batch
+./speaking_server.exe
+```
+
+**Linux/Mac:**
+```bash
+./speaking_server
+```
+
 ---
+
+## Verification
+
+Once both services are running:
+1.  Open your browser and navigate to `http://localhost:8080/dashboard.html`.
+2.  The dashboard should indicate that it is connected to the backend.
+3.  The Python service logs should show successful loading of the NLLB and Piper models.
+
+---
+
+## Troubleshooting
+
+*   **CGO Compilation Errors**: Ensure your C++ compiler (e.g., GCC) is in your system `PATH`.
+*   **Python Dependency Issues**: On some systems, you may need to install `portaudio` development headers (e.g., `sudo apt install libasound2-dev`).
+*   **Model Download Failures**: If the automated script fails to download models, you can manually run `python setup_voices.py`.
