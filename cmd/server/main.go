@@ -147,7 +147,7 @@ func main() {
 	}()
 
 	// Initialize the TTS Engine and Worker Pool (Processing Layer)
-	ttsEngine := tts.NewMockEngine()
+	ttsEngine := tts.NewPiperEngine("http://localhost:5000")
 	ttsPool := tts.NewWorkerPool(2, ttsChan, broadcastChan, ttsEngine)
 	ttsPool.Start()
 
