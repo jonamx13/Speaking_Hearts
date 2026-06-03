@@ -43,35 +43,37 @@ func (p *WorkerPool) Stop() {
 	p.wg.Wait()
 }
 
-// worker processes TTS tasks concurrently.
+// worker processes TTS tasks concurrently by iterating through requested translations.
 func (p *WorkerPool) worker(id int) {
 	defer p.wg.Done()
-	log.Printf("TTS Worker %d started", id)
+	log.Printf("TTS Worker %d: Initialization complete", id)
 
 	for {
 		select {
 		case processed, ok := <-p.InputChan:
 			if !ok {
+				log.Printf("TTS Worker %d: Input channel closed, terminating goroutine", id)
 				return
 			}
 
-			// Generate audio for each translation
+			// Generate synthetic audio for each available translation
 			for lang, trans := range processed.Translations {
 				audio, err := p.Engine.GenerateSpeech(trans.Text, lang)
 				if err != nil {
-					log.Printf("TTS Worker %d Error: %v", id, err)
+					log.Printf("TTS Worker %d Error: Failed to synthesize speech for language '%s': %v", id, lang, err)
 					continue
 				}
 
-				// Update the translation with the generated audio
+				// Attach the synthesized audio data to the translation object
 				trans.Audio = audio
 				processed.Translations[lang] = trans
 			}
 
-			// Forward the fully complete payload (text + audio) to the next stage
+			// Forward the fully processed payload (containing text and audio) to the broadcast layer
 			p.OutputChan <- processed
 
 		case <-p.quit:
+			log.Printf("TTS Worker %d: Received termination signal", id)
 			return
 		}
 	}

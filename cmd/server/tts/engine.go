@@ -1,7 +1,12 @@
 package tts
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
 	"log"
+	"net/http"
 	"time"
 )
 
@@ -10,21 +15,63 @@ type Engine interface {
 	GenerateSpeech(text string, lang string) ([]byte, error)
 }
 
-// MockEngine simulates a TTS service for development and testing.
-type MockEngine struct{}
-
-// NewMockEngine creates a new instance of the MockEngine.
-func NewMockEngine() *MockEngine {
-	return &MockEngine{}
+// PiperEngine connects to a Python-based Piper TTS microservice.
+type PiperEngine struct {
+	BaseURL string
+	Client  *http.Client
 }
 
-// GenerateSpeech simulates speech generation with a delay.
-func (e *MockEngine) GenerateSpeech(text string, lang string) ([]byte, error) {
-	log.Printf("TTS Engine: Generating speech for [%s]: %s", lang, text)
+// NewPiperEngine creates a new instance of the PiperEngine.
+func NewPiperEngine(baseURL string) *PiperEngine {
+	return &PiperEngine{
+		BaseURL: baseURL,
+		Client: &http.Client{
+			Timeout: 15 * time.Second, // TTS can take longer than translation
+		},
+	}
+}
 
-	// Simulate processing delay (e.g., 200ms)
-	time.Sleep(200 * time.Millisecond)
+type ttsRequest struct {
+	Text       string `json:"text"`
+	TargetLang string `json:"target_lang"`
+}
 
-	// Return a mock byte array representing audio data
-	return []byte("mock_audio_data_" + lang), nil
+// GenerateSpeech synthesizes speech by performing an HTTP POST request to the Piper TTS microservice.
+func (e *PiperEngine) GenerateSpeech(text string, lang string) ([]byte, error) {
+	log.Printf("PiperEngine: Initiating speech synthesis for language '%s'", lang)
+
+	payload, err := json.Marshal(ttsRequest{
+		Text:       text,
+		TargetLang: lang,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal TTS request payload: %w", err)
+	}
+
+	// Construct the request with a context derived from the client's timeout
+	req, err := http.NewRequest(http.MethodPost, e.BaseURL+"/tts", bytes.NewBuffer(payload))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create HTTP request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := e.Client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("HTTP request to TTS service failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		errorBody, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("TTS service returned unexpected status %d: %s", resp.StatusCode, string(errorBody))
+	}
+
+	// Retrieve the raw WAV audio data from the response body
+	audioContent, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read synthesized audio data from response: %w", err)
+	}
+
+	log.Printf("PiperEngine: Successfully synthesized %d bytes of audio data", len(audioContent))
+	return audioContent, nil
 }
