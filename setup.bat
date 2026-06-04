@@ -27,7 +27,7 @@ if %ERRORLEVEL% neq 0 (
 
 :: 3. Run voice model setup
 echo [*] Downloading Piper TTS voice cartridges...
-python setup_voices.py
+python download_models.py
 if %ERRORLEVEL% neq 0 (
     echo [!] Error: Voice model setup failed.
     exit /b %ERRORLEVEL%

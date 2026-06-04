@@ -3,6 +3,7 @@ package stt
 import (
 	"fmt"
 	"io"
+	"log"
 	"speaking_hearts/models"
 	"strings"
 	"sync"
@@ -52,8 +53,13 @@ func (n *NativeSTT) Process(chunk models.AudioChunk) (models.ProcessedText, erro
 		}, nil
 	}
 
-	n.mu.Lock()
+n.mu.Lock()
 	defer n.mu.Unlock()
+
+	// Dynamic Linguistic Injection: Enforce Whisper context to listen for the specific input stream language
+	if err := n.ctx.SetLanguage(chunk.LangIn); err != nil {
+		log.Printf("NativeSTT Warning: Failed to set runtime processing language context to '%s': %v", chunk.LangIn, err)
+	}
 
 	// Run the transcription process
 	// Parameters: samples, encoderBeginCallback, newSegmentCallback, progressCallback

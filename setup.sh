@@ -26,7 +26,7 @@ fi
 
 # 3. Run voice model setup
 echo "[*] Downloading Piper TTS voice cartridges..."
-python3 setup_voices.py
+python3 download_models.py
 if [ $? -ne 0 ]; then
     echo "[!] Error: Voice model setup failed."
     exit 1
