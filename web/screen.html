@@ -2,64 +2,100 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Speaking_Hearts - Subtitle Screen</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Speaking Hearts - Cinematic Screen</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: sans-serif;
-            background-color: #1a1a1a;
-            color: #ffffff;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            margin: 0;
+        body { 
+            font-family: 'Playfair Display', serif; 
+            background-color: #050505; /* Deep cinematic black */
+            overscroll-behavior-y: none;
         }
-        #display-area {
-            width: 80%;
-            min-height: 200px;
-            border: 2px solid #444;
-            padding: 20px;
-            font-size: 2rem;
-            text-align: center;
-            background-color: #000;
-            border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        /* Hidden scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
         }
-        .controls {
-            margin-bottom: 20px;
+        /* Hidden scrollbar for IE, Edge and Firefox */
+        .no-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
         }
-        select {
-            padding: 10px;
-            font-size: 1rem;
-            border-radius: 5px;
+        .subtitle-item {
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
         }
-        .timestamp {
-            font-size: 0.8rem;
-            color: #888;
-            margin-top: 10px;
+        .scrim-top {
+            background: linear-gradient(to bottom, #050505 0%, rgba(5, 5, 5, 0.8) 50%, transparent 100%);
+        }
+        .scrim-bottom {
+            background: linear-gradient(to top, #050505 0%, rgba(5, 5, 5, 0.8) 50%, transparent 100%);
         }
     </style>
 </head>
-<body>
-    <div class="controls">
-        <label for="lang-select">Choose Language:</label>
-        <select id="lang-select">
-            <option value="en">English</option>
-            <option value="es">Español</option>
-            <option value="ru">Русский</option>
-            <option value="de">Deutsch</option>
-            <option value="fr">Français</option>
-            <option value="zh">中文</option>
-        </select>
-        <button id="connect-btn">Connect</button>
+<body class="text-stone-100 min-h-screen flex flex-col items-center justify-center overflow-hidden select-none">
+    
+    <!-- Interaction Overlay (Mandatory for Mobile Audio) -->
+    <div id="audio-overlay" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center p-8 transition-opacity duration-1000">
+        <div class="max-w-xs w-full text-center space-y-8">
+            <div class="space-y-4">
+                <h2 class="text-3xl font-bold text-white italic">Speaking Hearts</h2>
+                <p class="text-stone-400 text-sm tracking-widest uppercase">Live Ceremonial Interpretation</p>
+            </div>
+            <button id="join-btn" class="w-full bg-stone-100 text-black font-bold py-5 px-8 rounded-full hover:bg-white active:scale-95 transition-all shadow-2xl shadow-stone-500/20">
+                Tap to Join Audio
+            </button>
+            <p class="text-stone-600 text-[10px] uppercase tracking-tighter">Interaction required to enable speech playback</p>
+        </div>
     </div>
 
-    <div id="display-area">
-        Select a language and connect to start receiving subtitles...
+    <!-- Top Navigation -->
+    <div class="fixed top-0 left-0 w-full p-6 md:p-10 flex justify-between items-center scrim-top z-30 pointer-events-none">
+        <div class="flex items-center space-x-4 pointer-events-auto">
+            <div class="w-8 h-8 md:w-10 md:h-10 rounded-full border border-stone-800 flex items-center justify-center bg-stone-950/40 backdrop-blur-md">
+                <div id="status-dot" class="w-2 h-2 rounded-full bg-stone-800"></div>
+            </div>
+            <div class="hidden sm:block">
+                <h1 class="text-lg font-bold tracking-tight text-stone-200">Speaking Hearts</h1>
+                <p id="status-text" class="text-[8px] font-bold uppercase tracking-[0.2em] text-stone-600">Syncing...</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-4 pointer-events-auto">
+            <select id="lang-select" class="appearance-none bg-stone-900/60 border border-stone-800 text-stone-200 text-xs rounded-full px-6 py-2 pr-10 focus:ring-1 focus:ring-stone-700 outline-none transition-all cursor-pointer backdrop-blur-md">
+                <option value="en" selected>English</option>
+                <option value="es">Español</option>
+                <option value="de">Deutsch</option>
+                <option value="fr">Français</option>
+                <option value="ru">Русский</option>
+                <option value="zh">中文</option>
+            </select>
+        </div>
     </div>
 
-    <script src="js/websocket.js"></script>
+    <!-- Scrollable Subtitle Canvas -->
+    <main id="scroll-container" class="relative w-full max-w-4xl h-screen overflow-y-auto no-scrollbar pt-[40vh] pb-[40vh] px-8 md:px-12 flex flex-col space-y-16 scroll-smooth">
+        <div id="subtitle-wheel" class="flex flex-col space-y-16 items-center">
+            <!-- Dynamic phrases injected here -->
+            <div class="text-stone-700 italic text-xl sm:text-2xl opacity-40">System initialized. Awaiting live feed...</div>
+        </div>
+    </main>
+
+    <!-- Floating UI Elements -->
+    <div class="fixed bottom-0 left-0 w-full p-8 md:p-12 flex flex-col items-center pointer-events-none z-30">
+        <button id="jump-btn" class="pointer-events-auto mb-8 bg-stone-800/80 backdrop-blur-md text-stone-200 text-[10px] font-bold uppercase tracking-widest px-6 py-3 rounded-full border border-stone-700 shadow-2xl opacity-0 translate-y-4 transition-all duration-500 flex items-center space-x-2">
+            <span>⬇️ Jump to Present</span>
+        </button>
+        
+        <div class="flex items-center space-x-4 text-[9px] font-bold text-stone-700 uppercase tracking-[0.3em] tabular-nums">
+            <span id="timestamp">00:00:00</span>
+            <span class="w-1 h-1 rounded-full bg-stone-900"></span>
+            <span>Real-time Interpretation</span>
+        </div>
+    </div>
+
+    <!-- Hidden Audio Core -->
+    <audio id="audio-player" class="hidden" preload="auto"></audio>
+
+    <script src="js/screen.js"></script>
 </body>
 </html>

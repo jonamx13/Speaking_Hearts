@@ -15,6 +15,9 @@ type Manager struct {
 	// Inbound messages from the processing layers.
 	Broadcast chan models.ProcessedText
 
+	// Inbound raw audio from broadcasters.
+	AudioInput chan models.AudioChunk
+
 	// Register requests from the clients.
 	Register chan *Client
 
@@ -26,6 +29,7 @@ type Manager struct {
 func NewManager() *Manager {
 	return &Manager{
 		Broadcast:  make(chan models.ProcessedText),
+		AudioInput: make(chan models.AudioChunk, 100),
 		Register:   make(chan *Client),
 		Unregister: make(chan *Client),
 		Clients:    make(map[*Client]bool),

@@ -35,16 +35,26 @@ func serveWs(manager *broadcast.Manager, w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	// Extract preferred language from query params, default to "en"
+	// Extract client metadata from query params
+	clientID := r.URL.Query().Get("client_id")
+	if clientID == "" {
+		clientID = uuid.New().String()
+	}
+
+	role := r.URL.Query().Get("role")
+	if role == "" {
+		role = "listener"
+	}
+
 	lang := r.URL.Query().Get("lang")
 	if lang == "" {
 		lang = "en"
 	}
 
 	client := &broadcast.Client{
-		ID:            uuid.New().String(),
+		ID:            clientID,
 		Conn:          conn,
-		Type:          "listener",
+		Type:          role,
 		PreferredLang: lang,
 		LastSeen:      time.Now(),
 		Send:          make(chan []byte, 256),
@@ -71,6 +81,14 @@ func main() {
 
 	// Initialize channels for the processing pipeline (Fan-Out Pattern)
 	micChan := make(chan models.AudioChunk, 100)
+	
+	// Bridge WebSocket audio input to the primary mic channel
+	go func() {
+		log.Println("WebSocket Audio Bridge started")
+		for chunk := range manager.AudioInput {
+			micChan <- chunk
+		}
+	}()
 	sttChan := make(chan models.AudioChunk, 100)
 	storageChan := make(chan models.AudioChunk, 100)
 	textChan := make(chan models.ProcessedText, 100)
@@ -80,7 +98,7 @@ func main() {
 
 	// Start Mock Microphone (Acquisition Layer)
 	mockMic := mock.NewMockMic(micChan)
-	mockMic.Start()
+	// mockMic.Start()
 
 	// Audio Fan-Out: Distribute the microphone stream
 	go func() {
@@ -118,7 +136,7 @@ func main() {
 	go recorder.Run(storageChan, recorderTextChan)
 
 	// Start the STT Worker Pool (Processing Layer)
-	sttPool, err := stt.NewWorkerPool(3, sttChan, textChan, "./ai_models/ggml-base.en.bin")
+	sttPool, err := stt.NewWorkerPool(3, sttChan, textChan, "./ai_models/ggml-base.bin")
 	if err != nil {
 		log.Fatalf("Critical: Failed to initialize STT Worker Pool: %v", err)
 	}
